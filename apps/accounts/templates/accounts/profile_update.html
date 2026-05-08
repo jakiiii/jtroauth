@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile | jTroAuth{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h5 mb-3">Edit profile</h1>
+        <form method="post">
+          {% include "accounts/_form.html" %}
+          <button type="submit" class="btn btn-primary w-100">Save changes</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
