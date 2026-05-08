@@ -1,154 +1,181 @@
-# Django Custom User Authentication (Django 2.2)
+# jTroAuth
 
-## Functions
-01. Customize Django Authentication
-02. Customize User Login
-03. Customize User Registration
-04. Email Activation View
-05. Email Reactivation
-06. Login Form for Confirmation Emails
-07. User Account Home
-08. Naming and Dropdown
-09. Password Change
-10. Password Reset with email activation
-11. Custom QuerySet for Confirmable Activations
-12. You can easily create multiple users.
+Reusable Django + DRF authentication starter boilerplate with:
 
-## REST API
-01. User API List & Details View
-02. Authentication & Permissions
-03. Implement JWT Authentication
-04. Custom JWT Response Payload Handler
-05. Login & Register API View
-06. Pagination
-07. Set Default Searching, Ordering & Filtering
-08. Permission Tests with Python Requests
-09. Rest API Unit Testing
+- Custom `User` model (email login, `PermissionsMixin`)
+- Web auth (register, login, logout, profile, password reset/change)
+- Email verification + resend activation flow
+- DRF auth APIs with `djangorestframework-simplejwt`
+- SQLite default, PostgreSQL-ready via `DATABASE_URL`
+- Clean project layout (`core/`, `apps/`, `base/`)
 
-## SETUP Accounts App on Your Project.
+---
 
-First you have to install all requirements.txt. Set thid party module *widget_tweaks* in `INSTALLED_APPS` on your settings.py file.
+## Final Project Structure
 
-Than you have to copy or move [accounts](https://github.com/jakiiii/django-custom-user-auth/tree/master/src/customuserauth/accounts) app.
+See [structure.md](./structure.md) for the full tree.
 
-After including accounts app in your project than go to your *settings.py* file.
+Key modules:
 
-Set this line.
-`AUTH_USER_MODEL = 'accounts.User'`
+- `core/` - project config, settings, middleware, root URLs/templates
+- `apps/accounts/` - auth domain (models, forms, web views, API, email, tests)
+- `apps/home/` - home app
+- `base/` - reusable base utilities
 
-Than set SMTP settings in settings.py file.
+---
 
-```
-# SMTP GMAIL Settings
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_HOST_USER = ''  # SET EMAIL
-EMAIL_HOST_PASSWORD = ''  # SET PASSWORD OR APP PASSWORD
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-DEFAULT_FROM_EMAIL = 'Jqurity | Custom User Auth (jqurity@gmail.com)'
-BASE_URL = ''  # SET YOUR BASE URL [BASE_URL = '127.0.0.1:8000']
+## Requirements
 
-MANAGERS = [
-    ('set a name', 'set an email'),  # Just like ('khan', 'khan@gmail.com')
-]
+- Python 3.12+
+- Virtual environment recommended
 
-ADMINS = MANAGERS
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
 ```
 
-When you set your email than you have to change your gmail account security.
+---
 
-* [Allow less secure apps](https://myaccount.google.com/lesssecureapps?pli=1) and
-* [Disable Captcha](https://accounts.google.com/displayunlockcaptcha)
+## Environment Configuration
 
->OR
+Create local env from example:
 
-Your can set app password on gmail.
-Here have instructions how to create app password.
-
-[Sign in using App Passwords](https://support.google.com/accounts/answer/185833)
-
-Now go to your mail urls.py file and set accounts realated urls. Befoure you have to include method.
-
->`from django.urls import path, include`
-
-```
-path('accounts/', RedirectView.as_view(url='/account')),
-path('account/', include('accounts.urls'), name='account'),
-path('accounts/', include('accounts.password.urls')),
+```bash
+cp .env.example .env
 ```
 
-After you have to go **main Templates** directory and you will see a registration folder. Copy or Cut that folder and set your project in **main Template** folder.
+Important variables:
 
-Than you have to migrate first than makemigration.
-```
+- `DEBUG` (default: `True`)
+- `SECRET_KEY`
+- `ALLOWED_HOSTS`
+- `DATABASE_URL` (default fallback: SQLite `db.sqlite3`)
+- `APP_BASE_URL` (used for email activation links)
+- `EMAIL_*` settings
+
+---
+
+## SQLite Quick Start (Default)
+
+```bash
 python manage.py migrate
-python manage.py makemigrations
 python manage.py createsuperuser
+python manage.py runserver
 ```
 
-## SETUP Profiles App on Your Project.
+---
 
-You can easily setup user profile app. Here have two built in methods method where user can change his Name and Password. You can create an profile app or copy past few lines of code.
+## PostgreSQL Setup
 
-Copy or cut [profiles](https://github.com/jakiiii/django-custom-user-auth/tree/master/src/customuserauth/profiles) app and set your project.
+Set `DATABASE_URL` in `.env`:
 
-Go your main *urls.py* file and setup profiles urls path.
-```
-    path('profiles/', RedirectView.as_view(url='/profile')),
-    path('profile/', include('profiles.urls'), name='profile'),
+```env
+DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/jtroauth
 ```
 
-**Multiple User**
-You can easily create multiple user for your project. Go to User Model and set you users. Here few example.
-```
-class User(AbstractBaseUser):
-    ...
-    # is_student = models.BooleanField(default=False)
-    # is_teacher = models.BooleanField(default=False)
-    # is_management = models.BooleanField(default=False)
+Then run:
+
+```bash
+python manage.py migrate
+python manage.py runserver
 ```
 
+If PostgreSQL is not running, keep SQLite fallback by leaving `DATABASE_URL` unset or set to SQLite.
 
-## SETUP Accounts REST API on Your Project.
-When you set [accounts](https://github.com/jakiiii/django-custom-user-auth/tree/master/src/customuserauth/accounts) app in your project you must see [api](https://github.com/jakiiii/django-custom-user-auth/tree/master/src/customuserauth/accounts/api) folder. If you do not create Rest API on your project than just delete this `api` folder otherwise you have to need this.
+---
 
-Install django *djangorestframework* and *djangorestframework-jwt* module.
+## Authentication Features
 
+### Web URLs (`/accounts/`)
+
+- `login/`
+- `logout/`
+- `register/`
+- `activate/<uidb64>/<token>/`
+- `email/resend/`
+- `profile/`
+- `profile/edit/`
+- `password/change/`
+- `password/reset/` and confirm/complete routes
+
+### API URLs (`/api/auth/`)
+
+- `POST register/`
+- `POST login/`
+- `POST token/`
+- `POST token/refresh/`
+- `POST logout/`
+- `GET me/`
+- `POST password/reset/`
+- `POST password/reset/confirm/`
+- `POST email/verify/`
+- `POST email/resend/`
+
+---
+
+## Auth Flow Summary
+
+1. User registers (`is_active=False`, `email_verified=False`)
+2. Activation email is sent with signed token link
+3. User verifies email via link or API verify endpoint
+4. Account becomes active and can obtain JWT tokens
+
+---
+
+## Email Configuration
+
+Local default:
+
+- `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend`
+
+SMTP example:
+
+```env
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.example.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=your-user
+EMAIL_HOST_PASSWORD=your-password
+EMAIL_USE_TLS=True
+DEFAULT_FROM_EMAIL=no-reply@example.com
 ```
-pip install djangorestframework
-pip install markdown       # Markdown support for the browsable API.
-pip install django-filter  # Filtering support
-pip install djangorestframework-jwt
+
+Email templates included:
+
+- Account activation (HTML + text)
+- Password reset (HTML + text + subject)
+- Welcome email (optional)
+
+---
+
+## Quality Checks
+
+Run:
+
+```bash
+python manage.py check
+python manage.py makemigrations --check
+python manage.py migrate
+python manage.py test
 ```
 
-Go your *setting.py* and set those module,
-```
-INSTALLED_APPS = [
-    ...
-    'rest_framework',
-    'rest_framework_jwt'
-]
-```
+---
 
-Now go to [customuserauth](https://github.com/jakiiii/django-custom-user-auth/tree/master/src/customuserauth/customuserauth) app and you will see a folder **restconf**. Move and set up on your project just like this. Now go to your *settings.py* file and past this line.
+## Production Notes
 
-```
-# REST FRAMEWORK PERMISSION
-from customuserauth.restconf.main import *
-```
+- Use `core.settings.production`
+- Set a strong `SECRET_KEY`
+- Set explicit `ALLOWED_HOSTS`
+- Use SMTP/backend suitable for production
+- Run behind a proper WSGI/ASGI server (not Django dev server)
 
-Open your mail *urls.py* file and add api app path,
-```
-from rest_framework_jwt.views import obtain_jwt_token
+---
 
+## Recent Modernization Changes
 
-urlpatterns = [
-    path('api-token-auth/', obtain_jwt_token),
-    path('api/auth/', include('accounts.api.urls')),
-    path('api/user/', include('accounts.api.user.urls'))
-]
-```
-
-Process is done. Its a beta version. We will add more feature and fixing bug. It is an open source project. You can contribute this project or can share idea.
-
-And We are following *codingforentrepreneurs* tutorial for developing this project. A Big Thanks for **Justin Mitchel**.
+- Removed legacy `djangorestframework-jwt` usage
+- Migrated auth APIs to `djangorestframework-simplejwt`
+- Moved legacy `src/customuserauth` layout to root `core/apps/base`
+- Added `.env.example` and `DATABASE_URL` support
+- Rebuilt tests for models, web auth, and API auth flows
