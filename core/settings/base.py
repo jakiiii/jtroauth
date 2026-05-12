@@ -23,8 +23,8 @@ def env_flag(name: str, default: bool = False) -> bool:
     return value.strip().lower() in TRUE_VALUES
 
 
-DEBUG = env_flag("DEBUG", default=env_flag("JTRO_DEBUG", default=True))
-SECRET_KEY = os.environ.get("SECRET_KEY") or os.environ.get("JTRO_SECRET_KEY")
+DEBUG = env_flag("DEBUG", default=env_flag("CODEFORTIFY_DEBUG", default=True))
+SECRET_KEY = os.environ.get("SECRET_KEY") or os.environ.get("CODEFORTIFY_SECRET_KEY")
 if not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = "django-insecure-change-me-in-env"
@@ -35,7 +35,7 @@ ALLOWED_HOSTS = [
     host.strip()
     for host in (
         os.environ.get("ALLOWED_HOSTS")
-        or os.environ.get("JTRO_ALLOWED_HOSTS")
+        or os.environ.get("CODEFORTIFY_ALLOWED_HOSTS")
         or "localhost,127.0.0.1,0.0.0.0"
     ).split(",")
     if host.strip()
@@ -49,7 +49,7 @@ CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in (
         os.environ.get("CSRF_TRUSTED_ORIGINS")
-        or os.environ.get("JTRO_CSRF_TRUSTED_ORIGINS")
+        or os.environ.get("CODEFORTIFY_CSRF_TRUSTED_ORIGINS")
         or "http://localhost:8000,http://127.0.0.1:8000"
     ).split(",")
     if origin.strip()
@@ -120,7 +120,7 @@ TEMPLATES = [
 ]
 
 SITE_ID = 1
-SITE_NAME = os.environ.get("SITE_NAME", "jTroAuth")
+SITE_NAME = os.environ.get("SITE_NAME", "CodefortifyAuth")
 SITE_DOMAIN = os.environ.get("SITE_DOMAIN", "localhost:8000")
 
 DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
@@ -128,7 +128,7 @@ if not DATABASE_URL:
     postgres_host = os.environ.get("POSTGRES_HOST")
     if postgres_host:
         postgres_port = os.environ.get("POSTGRES_PORT", "5432")
-        postgres_db = os.environ.get("POSTGRES_DB", "jtroauth")
+        postgres_db = os.environ.get("POSTGRES_DB", "codefortifyauth")
         postgres_user = os.environ.get("POSTGRES_USER", "postgres")
         postgres_password = os.environ.get("POSTGRES_PASSWORD", "postgres")
         DATABASE_URL = (
@@ -186,7 +186,7 @@ SIMPLE_JWT = SIMPLE_JWT
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@example.com")
 SERVER_EMAIL = os.environ.get("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
-EMAIL_SUBJECT_PREFIX = os.environ.get("EMAIL_SUBJECT_PREFIX", "[jTroAuth] ")
+EMAIL_SUBJECT_PREFIX = os.environ.get("EMAIL_SUBJECT_PREFIX", "[CodefortifyAuth] ")
 
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
@@ -200,7 +200,7 @@ EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 ACTIVATION_TOKEN_MAX_AGE_SECONDS = int(os.environ.get("ACTIVATION_TOKEN_MAX_AGE_SECONDS", "259200"))
 PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", "259200"))
 
-APP_BASE_URL = (os.environ.get("APP_BASE_URL") or os.environ.get("JTRO_BASE_URL") or "").strip().rstrip("/")
+APP_BASE_URL = (os.environ.get("APP_BASE_URL") or os.environ.get("CODEFORTIFY_BASE_URL") or "").strip().rstrip("/")
 if not APP_BASE_URL:
     APP_BASE_URL = (os.environ.get("FRONTEND_URL") or os.environ.get("BASE_URL") or "").strip().rstrip("/")
 

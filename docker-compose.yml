@@ -1,18 +1,20 @@
+name: codefortifyauth
+
 services:
   web:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: jtroauth-web
+    container_name: codefortifyauth-web
     command: python manage.py runserver 0.0.0.0:8000
     env_file:
       - .env
     environment:
-      JTRO_ENVIRONMENT: ${JTRO_ENVIRONMENT:-dev}
+      CODEFORTIFY_ENVIRONMENT: ${CODEFORTIFY_ENVIRONMENT:-dev}
       DEBUG: ${DEBUG:-True}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0}
       CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-jtroauth}:${POSTGRES_PASSWORD:-jtroauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-jtroauth}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-codefortifyauth}:${POSTGRES_PASSWORD:-codefortifyauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-codefortifyauth}
       POSTGRES_HOST: db
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
@@ -36,17 +38,17 @@ services:
 
   db:
     image: postgres:16-alpine
-    container_name: jtroauth-db
+    container_name: codefortifyauth-db
     env_file:
       - .env
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-jtroauth}
-      POSTGRES_USER: ${POSTGRES_USER:-jtroauth}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jtroauth}
+      POSTGRES_DB: ${POSTGRES_DB:-codefortifyauth}
+      POSTGRES_USER: ${POSTGRES_USER:-codefortifyauth}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codefortifyauth}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jtroauth} -d ${POSTGRES_DB:-jtroauth}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-codefortifyauth} -d ${POSTGRES_DB:-codefortifyauth}"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -55,7 +57,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: jtroauth-redis
+    container_name: codefortifyauth-redis
     command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
@@ -71,14 +73,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: jtroauth-celery
+    container_name: codefortifyauth-celery
     command: celery -A core worker -l info
     env_file:
       - .env
     environment:
-      JTRO_ENVIRONMENT: ${JTRO_ENVIRONMENT:-dev}
+      CODEFORTIFY_ENVIRONMENT: ${CODEFORTIFY_ENVIRONMENT:-dev}
       DEBUG: ${DEBUG:-True}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-jtroauth}:${POSTGRES_PASSWORD:-jtroauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-jtroauth}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-codefortifyauth}:${POSTGRES_PASSWORD:-codefortifyauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-codefortifyauth}
       POSTGRES_HOST: db
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
@@ -100,16 +102,16 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: jtroauth-celery-beat
+    container_name: codefortifyauth-celery-beat
     command: celery -A core beat -l info --scheduler celery.beat:PersistentScheduler --pidfile=
     profiles:
       - beat
     env_file:
       - .env
     environment:
-      JTRO_ENVIRONMENT: ${JTRO_ENVIRONMENT:-dev}
+      CODEFORTIFY_ENVIRONMENT: ${CODEFORTIFY_ENVIRONMENT:-dev}
       DEBUG: ${DEBUG:-True}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-jtroauth}:${POSTGRES_PASSWORD:-jtroauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-jtroauth}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-codefortifyauth}:${POSTGRES_PASSWORD:-codefortifyauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-codefortifyauth}
       POSTGRES_HOST: db
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}

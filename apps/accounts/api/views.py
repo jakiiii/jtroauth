@@ -14,7 +14,7 @@ from apps.accounts.api.serializers import (
     ActivationPayloadSerializer,
     EmailResendSerializer,
     EmailVerifySerializer,
-    JTROTokenObtainPairSerializer,
+    CODEFORTIFYTokenObtainPairSerializer,
     LogoutSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetSerializer,
@@ -44,7 +44,7 @@ class RegisterAPIView(CreateAPIView):
 
 
 class LoginAPIView(TokenObtainPairView):
-    serializer_class = JTROTokenObtainPairSerializer
+    serializer_class = CODEFORTIFYTokenObtainPairSerializer
     permission_classes = [permissions.AllowAny]
 
     def post(self, request, *args, **kwargs):
@@ -63,7 +63,7 @@ class LoginAPIView(TokenObtainPairView):
 
 
 class TokenAPIView(TokenObtainPairView):
-    serializer_class = JTROTokenObtainPairSerializer
+    serializer_class = CODEFORTIFYTokenObtainPairSerializer
     permission_classes = [permissions.AllowAny]
 
 

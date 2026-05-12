@@ -22,7 +22,7 @@
 
 ## Developer workflows
 - Environment bootstrapping happens in `manage.py` via `core.env.configure_environment()`.
-- `.env.local` loads before `.env`; `JTRO_ENVIRONMENT=production` switches to `core.settings.production`.
+- `.env.local` loads before `.env`; `CODEFORTIFY_ENVIRONMENT=production` switches to `core.settings.production`.
 - Default local DB is SQLite (`db.sqlite3`) unless `DATABASE_URL` is set.
 - Dev email defaults to console backend; activation/reset mail is exercised in tests.
 

@@ -18,17 +18,17 @@ def env_flag(name: str, default: bool = False) -> bool:
 
 
 def configure_environment() -> str:
-    explicit_environment = (os.environ.get("JTRO_ENVIRONMENT") or "").strip().lower()
-    load_dotenv_in_production = env_flag("JTRO_LOAD_DOTENV_IN_PRODUCTION", default=False)
+    explicit_environment = (os.environ.get("CODEFORTIFY_ENVIRONMENT") or "").strip().lower()
+    load_dotenv_in_production = env_flag("CODEFORTIFY_LOAD_DOTENV_IN_PRODUCTION", default=False)
     should_load_dotenv = explicit_environment != "production" or load_dotenv_in_production
 
     if should_load_dotenv:
-        if DOTENV_LOCAL_FILE.exists() and not env_flag("JTRO_SKIP_DOTENV_LOCAL", default=False):
+        if DOTENV_LOCAL_FILE.exists() and not env_flag("CODEFORTIFY_SKIP_DOTENV_LOCAL", default=False):
             load_dotenv(DOTENV_LOCAL_FILE)
         if DOTENV_FILE.exists():
             load_dotenv(DOTENV_FILE)
 
-    environment = (os.environ.get("JTRO_ENVIRONMENT") or "dev").strip().lower()
+    environment = (os.environ.get("CODEFORTIFY_ENVIRONMENT") or "dev").strip().lower()
     settings_module = "core.settings.production" if environment == "production" else "core.settings.dev"
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", settings_module)
     return settings_module

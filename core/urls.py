@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 
-admin_path = (os.environ.get("JTRO_DJANGO_ADMIN_PATH") or "admin/").strip().strip('"').strip("'")
+admin_path = (os.environ.get("CODEFORTIFY_DJANGO_ADMIN_PATH") or "admin/").strip().strip('"').strip("'")
 if not admin_path:
     admin_path = "admin/"
 

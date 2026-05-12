@@ -1,7 +1,7 @@
-# jTroAuth Structure
+# CodefortifyAuth Structure
 
 ```text
-jtroauth/
+codefortifyauth/
 ├── .env
 ├── .env.example
 ├── .gitignore

@@ -27,6 +27,6 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": True,
     "ALGORITHM": "HS256",
-    "SIGNING_KEY": os.environ.get("SECRET_KEY") or os.environ.get("JTRO_SECRET_KEY"),
+    "SIGNING_KEY": os.environ.get("SECRET_KEY") or os.environ.get("CODEFORTIFY_SECRET_KEY"),
     "AUTH_HEADER_TYPES": ("Bearer",),
 }

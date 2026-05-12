@@ -5,7 +5,7 @@ from core.env import configure_environment
 
 configure_environment()
 
-app = Celery("jtroauth")
+app = Celery("codefortifyauth")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 

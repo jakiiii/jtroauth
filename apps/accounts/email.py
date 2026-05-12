@@ -10,7 +10,7 @@ def send_activation_email(request, user):
     context = {
         "user": user,
         "activation_link": activation_link,
-        "app_name": "jTroAuth",
+        "app_name": "CodefortifyAuth",
     }
     subject = "Activate your account"
     text_body = render_to_string("accounts/email/activation_email.txt", context)
@@ -28,9 +28,9 @@ def send_activation_email(request, user):
 def send_welcome_email(user):
     context = {
         "user": user,
-        "app_name": "jTroAuth",
+        "app_name": "CodefortifyAuth",
     }
-    subject = "Welcome to jTroAuth"
+    subject = "Welcome to CodefortifyAuth"
     text_body = render_to_string("accounts/email/welcome_email.txt", context)
     html_body = render_to_string("accounts/email/welcome_email.html", context)
     message = EmailMultiAlternatives(

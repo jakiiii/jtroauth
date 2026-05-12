@@ -1,4 +1,4 @@
-## jTroAuth Backup and Restore
+## CodefortifyAuth Backup and Restore
 
 ## 1) PostgreSQL Backup (Docker)
 
@@ -43,7 +43,7 @@ docker compose exec web python manage.py migrate
 List volumes:
 
 ```bash
-docker volume ls | grep jtroauth
+docker volume ls | grep codefortifyauth
 ```
 
 Main persistent volumes:
@@ -62,7 +62,7 @@ Create media archive:
 
 ```bash
 docker run --rm \
-  -v jtroauth_media_data:/data \
+  -v codefortifyauth_media_data:/data \
   -v "$(pwd)":/backup \
   alpine \
   tar czf /backup/media_backup_$(date +%Y%m%d_%H%M%S).tar.gz -C /data .
@@ -72,7 +72,7 @@ Restore media archive:
 
 ```bash
 docker run --rm \
-  -v jtroauth_media_data:/data \
+  -v codefortifyauth_media_data:/data \
   -v "$(pwd)":/backup \
   alpine \
   sh -c "tar xzf /backup/media_backup.tar.gz -C /data"

@@ -1,4 +1,4 @@
-# jTroAuth
+# CodefortifyAuth
 
 Reusable Django + DRF authentication starter boilerplate with:
 
@@ -71,7 +71,7 @@ python manage.py runserver
 Set `DATABASE_URL` in `.env`:
 
 ```env
-DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/jtroauth
+DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/codefortifyauth
 ```
 
 Then run:

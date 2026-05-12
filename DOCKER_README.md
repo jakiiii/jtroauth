@@ -1,4 +1,4 @@
-## jTroAuth Docker Guide
+## CodefortifyAuth Docker Guide
 
 This project supports two Docker Compose flows:
 
@@ -141,7 +141,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py migrate
 
 Notes:
 
-- Set `JTRO_ENVIRONMENT=production`
+- Set `CODEFORTIFY_ENVIRONMENT=production`
 - Use strong `SECRET_KEY`
 - Set real SMTP vars
 - Keep `DEBUG=False`

@@ -74,7 +74,7 @@ class UserMeSerializer(serializers.ModelSerializer):
         fields = ("id", "email", "username", "first_name", "last_name", "email_verified", "is_active")
 
 
-class JTROTokenObtainPairSerializer(TokenObtainPairSerializer):
+class CODEFORTIFYTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = "identifier"
     identifier = serializers.CharField(required=False, write_only=True)
     email = serializers.CharField(required=False, write_only=True)

@@ -96,7 +96,7 @@ LOGGING = {
 import os as _os
 
 # If explicit container logging requested, route all loggers to console only
-if _os.environ.get('JTRO_CONTAINER_LOGS', 'False') == 'True':
+if _os.environ.get('CODEFORTIFY_CONTAINER_LOGS', 'False') == 'True':
     for _lg in LOGGING.get('loggers', {}):
         LOGGING['loggers'][_lg]['handlers'] = ['console']
 else:
