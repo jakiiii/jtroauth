@@ -11,7 +11,7 @@ from django.views.generic.edit import CreateView
 from apps.accounts.audit import log_user_action
 from apps.accounts.email import send_activation_email, send_welcome_email
 from apps.accounts.forms import (
-    EmailAuthenticationForm,
+    IdentifierAuthenticationForm,
     ProfileUpdateForm,
     ResendActivationForm,
     UserRegistrationForm,
@@ -22,7 +22,7 @@ from apps.accounts.utils import check_activation_token, decode_uid
 
 class UserLoginView(LoginView):
     template_name = "accounts/login.html"
-    form_class = EmailAuthenticationForm
+    form_class = IdentifierAuthenticationForm
     redirect_authenticated_user = True
 
     def form_valid(self, form):

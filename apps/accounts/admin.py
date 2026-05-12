@@ -1,8 +1,15 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from apps.accounts.forms import UserAdminChangeForm, UserAdminCreationForm
+from apps.accounts.forms import (
+    AdminEmailOrUsernameAuthenticationForm,
+    UserAdminChangeForm,
+    UserAdminCreationForm,
+)
 from apps.accounts.models import User, UserLog
+
+
+admin.site.login_form = AdminEmailOrUsernameAuthenticationForm
 
 
 @admin.register(User)
@@ -12,6 +19,7 @@ class UserAdmin(BaseUserAdmin):
     model = User
 
     list_display = (
+        "username",
         "email",
         "first_name",
         "last_name",
@@ -21,11 +29,11 @@ class UserAdmin(BaseUserAdmin):
         "is_active",
     )
     list_filter = ("email_verified", "is_staff", "is_superuser", "is_active")
-    search_fields = ("email", "first_name", "last_name")
-    ordering = ("email",)
+    search_fields = ("email", "username", "first_name", "last_name")
+    ordering = ("username", "email")
 
     fieldsets = (
-        (None, {"fields": ("email", "password")}),
+        (None, {"fields": ("email", "username", "password")}),
         ("Personal info", {"fields": ("first_name", "last_name")}),
         ("Status", {"fields": ("email_verified", "is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Timestamps", {"fields": ("last_login", "date_joined", "updated_at")}),
@@ -37,7 +45,17 @@ class UserAdmin(BaseUserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("email", "first_name", "last_name", "password1", "password2", "is_staff", "is_superuser", "is_active"),
+                "fields": (
+                    "email",
+                    "username",
+                    "first_name",
+                    "last_name",
+                    "password1",
+                    "password2",
+                    "is_staff",
+                    "is_superuser",
+                    "is_active",
+                ),
             },
         ),
     )

@@ -1,14 +1,15 @@
-import os
+from celery import Celery
+
+from core.env import configure_environment
 
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings.dev")
+configure_environment()
 
-try:  # pragma: no cover - optional integration
-    from celery import Celery
-except Exception:  # pragma: no cover
-    Celery = None
+app = Celery("jtroauth")
+app.config_from_object("django.conf:settings", namespace="CELERY")
+app.autodiscover_tasks()
 
-if Celery is not None:  # pragma: no cover
-    app = Celery("jtroauth")
-    app.config_from_object("django.conf:settings", namespace="CELERY")
-    app.autodiscover_tasks()
+
+@app.task(bind=True)
+def debug_task(self):  # pragma: no cover - smoke task
+    return f"Celery debug task executed: {self.request!r}"
