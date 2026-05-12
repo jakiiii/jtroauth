@@ -28,6 +28,11 @@ class WebAuthTests(TestCase):
             is_active=False,
             email_verified=False,
         )
+        self.admin_user = User.objects.create_superuser(
+            email="admin@example.com",
+            password=self.password,
+            email_verified=True,
+        )
 
     def test_register_view(self):
         response = self.client.post(
@@ -35,6 +40,7 @@ class WebAuthTests(TestCase):
             data={
                 "first_name": "New",
                 "last_name": "User",
+                "username": "new_user",
                 "email": "newuser@example.com",
                 "password1": self.password,
                 "password2": self.password,
@@ -49,10 +55,50 @@ class WebAuthTests(TestCase):
     def test_login_view_success(self):
         response = self.client.post(
             reverse("accounts:login"),
-            data={"username": "verified@example.com", "password": self.password},
+            data={"identifier": "verified@example.com", "password": self.password},
         )
         self.assertEqual(response.status_code, 302)
         self.assertRedirects(response, reverse("accounts:profile"))
+
+    def test_login_view_success_with_username(self):
+        response = self.client.post(
+            reverse("accounts:login"),
+            data={"identifier": self.verified_user.username, "password": self.password},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(response, reverse("accounts:profile"))
+
+    def test_login_view_invalid_identifier(self):
+        response = self.client.post(
+            reverse("accounts:login"),
+            data={"identifier": "missing-user", "password": self.password},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Please enter a correct email/username and password.")
+
+    def test_login_view_wrong_password(self):
+        response = self.client.post(
+            reverse("accounts:login"),
+            data={"identifier": "verified@example.com", "password": "WrongPass123!"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Please enter a correct email/username and password.")
+
+    def test_admin_login_with_email(self):
+        response = self.client.post(
+            reverse("admin:login"),
+            data={"username": self.admin_user.email, "password": self.password, "next": "/admin/"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/", response["Location"])
+
+    def test_admin_login_with_username(self):
+        response = self.client.post(
+            reverse("admin:login"),
+            data={"username": self.admin_user.username, "password": self.password, "next": "/admin/"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/", response["Location"])
 
     def test_logout_view(self):
         self.client.force_login(self.verified_user)

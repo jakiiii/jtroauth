@@ -1,0 +1,132 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jtroauth-web-prod
+    command: gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers ${GUNICORN_WORKERS:-3} --timeout ${GUNICORN_TIMEOUT:-120}
+    env_file:
+      - .env
+    environment:
+      JTRO_ENVIRONMENT: production
+      DEBUG: "False"
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jtroauth}:${POSTGRES_PASSWORD:-jtroauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-jtroauth}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/1}
+      WAIT_FOR_DB: "true"
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      COLLECT_STATIC: ${COLLECT_STATIC:-true}
+    volumes:
+      - static_data:/app/static_root
+      - media_data:/app/media_root
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: jtroauth-db-prod
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-jtroauth}
+      POSTGRES_USER: ${POSTGRES_USER:-jtroauth}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jtroauth}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jtroauth} -d ${POSTGRES_DB:-jtroauth}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: jtroauth-redis-prod
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jtroauth-celery-prod
+    command: celery -A core worker -l info
+    env_file:
+      - .env
+    environment:
+      JTRO_ENVIRONMENT: production
+      DEBUG: "False"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jtroauth}:${POSTGRES_PASSWORD:-jtroauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-jtroauth}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/1}
+      WAIT_FOR_DB: "true"
+      RUN_MIGRATIONS: "false"
+      COLLECT_STATIC: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jtroauth-celery-beat-prod
+    command: celery -A core beat -l info --scheduler celery.beat:PersistentScheduler --pidfile=
+    profiles:
+      - beat
+    env_file:
+      - .env
+    environment:
+      JTRO_ENVIRONMENT: production
+      DEBUG: "False"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jtroauth}:${POSTGRES_PASSWORD:-jtroauth}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-jtroauth}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/1}
+      WAIT_FOR_DB: "true"
+      RUN_MIGRATIONS: "false"
+      COLLECT_STATIC: "false"
+    volumes:
+      - celery_beat_data:/app/.celerybeat
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  static_data:
+  media_data:
+  celery_beat_data:

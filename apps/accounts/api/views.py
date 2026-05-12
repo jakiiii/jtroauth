@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
+from django.db.models import Q
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
 from rest_framework import permissions, status
@@ -48,8 +49,14 @@ class LoginAPIView(TokenObtainPairView):
 
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
-        email = request.data.get("email")
-        user = User.objects.filter(email__iexact=(email or "")).first()
+        identifier = (
+            request.data.get("identifier")
+            or request.data.get("email")
+            or request.data.get("username")
+            or ""
+        )
+        identifier = identifier.strip().lower()
+        user = User.objects.filter(Q(email__iexact=identifier) | Q(username__iexact=identifier)).first()
         if user:
             log_user_action("login", user=user, request=request)
         return response

@@ -36,16 +36,28 @@ ALLOWED_HOSTS = [
     for host in (
         os.environ.get("ALLOWED_HOSTS")
         or os.environ.get("JTRO_ALLOWED_HOSTS")
-        or "127.0.0.1,localhost"
+        or "localhost,127.0.0.1,0.0.0.0"
     ).split(",")
     if host.strip()
 ]
+if DEBUG:
+    for local_host in ("localhost", "127.0.0.1", "0.0.0.0", "testserver"):
+        if local_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(local_host)
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in (os.environ.get("CSRF_TRUSTED_ORIGINS") or "").split(",")
+    for origin in (
+        os.environ.get("CSRF_TRUSTED_ORIGINS")
+        or os.environ.get("JTRO_CSRF_TRUSTED_ORIGINS")
+        or "http://localhost:8000,http://127.0.0.1:8000"
+    ).split(",")
     if origin.strip()
 ]
+if DEBUG:
+    for local_origin in ("http://localhost:8000", "http://127.0.0.1:8000"):
+        if local_origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(local_origin)
 CSRF_FAILURE_VIEW = "core.views.csrf_failure"
 
 
@@ -108,11 +120,23 @@ TEMPLATES = [
 ]
 
 SITE_ID = 1
+SITE_NAME = os.environ.get("SITE_NAME", "jTroAuth")
+SITE_DOMAIN = os.environ.get("SITE_DOMAIN", "localhost:8000")
 
-DATABASE_URL = os.environ.get("DATABASE_URL")
+DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
 if not DATABASE_URL:
-    sqlite_path = BASE_DIR / "db.sqlite3"
-    DATABASE_URL = f"sqlite:///{sqlite_path}"
+    postgres_host = os.environ.get("POSTGRES_HOST")
+    if postgres_host:
+        postgres_port = os.environ.get("POSTGRES_PORT", "5432")
+        postgres_db = os.environ.get("POSTGRES_DB", "jtroauth")
+        postgres_user = os.environ.get("POSTGRES_USER", "postgres")
+        postgres_password = os.environ.get("POSTGRES_PASSWORD", "postgres")
+        DATABASE_URL = (
+            f"postgresql://{postgres_user}:{postgres_password}@{postgres_host}:{postgres_port}/{postgres_db}"
+        )
+    else:
+        sqlite_path = BASE_DIR / "db.sqlite3"
+        DATABASE_URL = f"sqlite:///{sqlite_path}"
 
 DATABASES = {
     "default": dj_database_url.parse(
@@ -146,7 +170,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = [
-    "apps.accounts.backends.EmailBackend",
+    "apps.accounts.backends.EmailOrUsernameModelBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
 
@@ -177,6 +201,19 @@ ACTIVATION_TOKEN_MAX_AGE_SECONDS = int(os.environ.get("ACTIVATION_TOKEN_MAX_AGE_
 PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", "259200"))
 
 APP_BASE_URL = (os.environ.get("APP_BASE_URL") or os.environ.get("JTRO_BASE_URL") or "").strip().rstrip("/")
+if not APP_BASE_URL:
+    APP_BASE_URL = (os.environ.get("FRONTEND_URL") or os.environ.get("BASE_URL") or "").strip().rstrip("/")
+
+REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", REDIS_URL)
+CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://localhost:6379/1")
+CELERY_TASK_ALWAYS_EAGER = env_flag("CELERY_TASK_ALWAYS_EAGER", default=False)
+CELERY_TASK_EAGER_PROPAGATES = env_flag("CELERY_TASK_EAGER_PROPAGATES", default=False)
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_ENABLE_UTC = USE_TZ
 
 CORS_ALLOW_ALL_ORIGINS = env_flag("CORS_ALLOW_ALL_ORIGINS", default=DEBUG)
 

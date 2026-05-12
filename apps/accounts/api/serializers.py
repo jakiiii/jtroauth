@@ -1,15 +1,19 @@
 from django.conf import settings
-from django.contrib.auth import get_user_model
+from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
+from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
+from django.db.models import Q
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.email import send_activation_email
+from apps.accounts.models import normalize_username_value
 from apps.accounts.utils import check_activation_token, decode_uid, encode_uid, make_activation_token
 
 
@@ -17,12 +21,13 @@ User = get_user_model()
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(required=False, allow_blank=True, max_length=150)
     password = serializers.CharField(write_only=True, min_length=8)
     password2 = serializers.CharField(write_only=True, min_length=8)
 
     class Meta:
         model = User
-        fields = ("id", "email", "first_name", "last_name", "password", "password2")
+        fields = ("id", "email", "username", "first_name", "last_name", "password", "password2")
         read_only_fields = ("id",)
 
     def validate_email(self, value):
@@ -30,6 +35,14 @@ class RegisterSerializer(serializers.ModelSerializer):
         if User.objects.filter(email__iexact=email).exists():
             raise serializers.ValidationError("A user with this email already exists.")
         return email
+
+    def validate_username(self, value):
+        if not value:
+            return ""
+        normalized = normalize_username_value(value)
+        if User.objects.filter(username__iexact=normalized).exists():
+            raise serializers.ValidationError("A user with this username already exists.")
+        return normalized
 
     def validate(self, attrs):
         password = attrs.get("password")
@@ -42,6 +55,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         user = User.objects.create_user(
             email=validated_data["email"],
+            username=validated_data.get("username") or None,
             password=validated_data["password"],
             first_name=validated_data.get("first_name", ""),
             last_name=validated_data.get("last_name", ""),
@@ -57,23 +71,54 @@ class RegisterSerializer(serializers.ModelSerializer):
 class UserMeSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("id", "email", "first_name", "last_name", "email_verified", "is_active")
+        fields = ("id", "email", "username", "first_name", "last_name", "email_verified", "is_active")
 
 
 class JTROTokenObtainPairSerializer(TokenObtainPairSerializer):
-    username_field = User.EMAIL_FIELD
+    username_field = "identifier"
+    identifier = serializers.CharField(required=False, write_only=True)
+    email = serializers.CharField(required=False, write_only=True)
+    username = serializers.CharField(required=False, write_only=True)
+    default_error_messages = {
+        "invalid_login": "Please enter a correct email/username and password.",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["identifier"].required = False
+
+    def _extract_identifier(self, attrs):
+        identifier = attrs.get("identifier") or attrs.get("email") or attrs.get("username")
+        if not identifier:
+            raise serializers.ValidationError({"identifier": "This field is required."})
+        return identifier.strip().lower()
 
     def validate(self, attrs):
-        email = attrs.get("email", "").strip().lower()
-        attrs["email"] = email
+        identifier = self._extract_identifier(attrs)
+        attrs[self.username_field] = identifier
 
-        user = User.objects.filter(email__iexact=email).first()
-        if user and not user.is_active:
+        candidate = User.objects.filter(Q(email__iexact=identifier) | Q(username__iexact=identifier)).first()
+        if candidate and not candidate.is_active:
             raise serializers.ValidationError("Account is inactive. Verify your email first.")
-        if user and not user.email_verified:
+        if candidate and not candidate.email_verified:
             raise serializers.ValidationError("Email is not verified.")
 
-        data = super().validate(attrs)
+        self.user = authenticate(
+            request=self.context.get("request"),
+            username=identifier,
+            password=attrs["password"],
+            identifier=identifier,
+        )
+        if self.user is None:
+            raise serializers.ValidationError(self.error_messages["invalid_login"])
+
+        refresh = self.get_token(self.user)
+        data = {
+            "refresh": str(refresh),
+            "access": str(refresh.access_token),
+        }
+        if api_settings.UPDATE_LAST_LOGIN:
+            update_last_login(None, self.user)
         data["user"] = UserMeSerializer(self.user).data
         return data
 
