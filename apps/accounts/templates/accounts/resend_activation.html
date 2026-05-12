@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Resend Activation | jTroAuth{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h5 mb-3">Resend activation email</h1>
+        <form method="post">
+          {% include "accounts/_form.html" %}
+          <button type="submit" class="btn btn-primary w-100">Send activation email</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
