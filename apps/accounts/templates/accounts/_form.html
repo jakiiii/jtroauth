@@ -18,6 +18,7 @@
       class="form-control {% if field.errors %}is-invalid{% endif %}"
       {% if field.field.required %}required{% endif %}
       {% if field.field.widget.attrs.autocomplete %}autocomplete="{{ field.field.widget.attrs.autocomplete }}"{% endif %}
+      {% if field.field.widget.attrs.placeholder %}placeholder="{{ field.field.widget.attrs.placeholder }}"{% endif %}
     >
     {% if field.help_text %}
       <div class="form-text">{{ field.help_text }}</div>

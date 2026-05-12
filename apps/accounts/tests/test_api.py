@@ -31,6 +31,7 @@ class AuthAPITests(APITestCase):
             "/api/auth/register/",
             {
                 "email": "newapi@example.com",
+                "username": "new_api_user",
                 "first_name": "New",
                 "last_name": "Api",
                 "password": self.password,
@@ -47,6 +48,7 @@ class AuthAPITests(APITestCase):
             "/api/auth/register/",
             {
                 "email": self.active_user.email,
+                "username": "duplicate_user",
                 "password": self.password,
                 "password2": self.password,
             },
@@ -58,7 +60,37 @@ class AuthAPITests(APITestCase):
     def test_api_token_login(self):
         response = self.client.post(
             "/api/auth/token/",
+            {"identifier": self.active_user.email, "password": self.password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", response.data)
+        self.assertIn("refresh", response.data)
+
+    def test_api_token_login_with_username(self):
+        response = self.client.post(
+            "/api/auth/token/",
+            {"identifier": self.active_user.username, "password": self.password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", response.data)
+        self.assertIn("refresh", response.data)
+
+    def test_api_token_login_with_legacy_email_field(self):
+        response = self.client.post(
+            "/api/auth/token/",
             {"email": self.active_user.email, "password": self.password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", response.data)
+        self.assertIn("refresh", response.data)
+
+    def test_api_login_endpoint_with_identifier(self):
+        response = self.client.post(
+            "/api/auth/login/",
+            {"identifier": self.active_user.username, "password": self.password},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -68,7 +100,7 @@ class AuthAPITests(APITestCase):
     def test_api_token_refresh(self):
         token_response = self.client.post(
             "/api/auth/token/",
-            {"email": self.active_user.email, "password": self.password},
+            {"identifier": self.active_user.email, "password": self.password},
             format="json",
         )
         refresh = token_response.data["refresh"]
@@ -79,7 +111,7 @@ class AuthAPITests(APITestCase):
     def test_api_me_endpoint(self):
         token_response = self.client.post(
             "/api/auth/token/",
-            {"email": self.active_user.email, "password": self.password},
+            {"identifier": self.active_user.email, "password": self.password},
             format="json",
         )
         access = token_response.data["access"]
@@ -87,11 +119,20 @@ class AuthAPITests(APITestCase):
         response = self.client.get("/api/auth/me/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["email"], self.active_user.email)
+        self.assertEqual(response.data["username"], self.active_user.username)
 
     def test_api_inactive_user_behavior(self):
         response = self.client.post(
             "/api/auth/token/",
-            {"email": self.inactive_user.email, "password": self.password},
+            {"identifier": self.inactive_user.email, "password": self.password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_api_invalid_identifier_behavior(self):
+        response = self.client.post(
+            "/api/auth/token/",
+            {"identifier": "missing-user", "password": self.password},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

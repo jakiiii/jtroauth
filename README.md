@@ -2,7 +2,7 @@
 
 Reusable Django + DRF authentication starter boilerplate with:
 
-- Custom `User` model (email login, `PermissionsMixin`)
+- Custom `User` model (`PermissionsMixin`) with email + username login support
 - Web auth (register, login, logout, profile, password reset/change)
 - Email verification + resend activation flow
 - DRF auth APIs with `djangorestframework-simplejwt`
@@ -87,6 +87,12 @@ If PostgreSQL is not running, keep SQLite fallback by leaving `DATABASE_URL` uns
 
 ## Authentication Features
 
+Login accepts either email or username (same password) for:
+
+- Web login (`/accounts/login/`)
+- Django admin (`/admin/login/`)
+- API token endpoints (`/api/auth/login/`, `/api/auth/token/`)
+
 ### Web URLs (`/accounts/`)
 
 - `login/`
@@ -112,14 +118,27 @@ If PostgreSQL is not running, keep SQLite fallback by leaving `DATABASE_URL` uns
 - `POST email/verify/`
 - `POST email/resend/`
 
+Token/login request example:
+
+```json
+{
+  "identifier": "mohin_or_email@example.com",
+  "password": "your-password"
+}
+```
+
+`email` and `username` keys are still accepted for backward compatibility.
+
 ---
 
 ## Auth Flow Summary
 
 1. User registers (`is_active=False`, `email_verified=False`)
-2. Activation email is sent with signed token link
-3. User verifies email via link or API verify endpoint
-4. Account becomes active and can obtain JWT tokens
+2. Username is optional on registration; if omitted it is auto-generated from the email local part
+   - policy: lowercase, non-alphanumeric characters converted to `_`, uniqueness enforced with numeric suffixes
+3. Activation email is sent with signed token link
+4. User verifies email via link or API verify endpoint
+5. Account becomes active and can obtain JWT tokens
 
 ---
 
