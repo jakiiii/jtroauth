@@ -1,200 +1,118 @@
-# CodefortifyAuth
+# codefortify-starter
 
-Reusable Django + DRF authentication starter boilerplate with:
+`codefortify-starter` is a PyPI-installable Django starter generator.
 
-- Custom `User` model (`PermissionsMixin`) with email + username login support
-- Web auth (register, login, logout, profile, password reset/change)
-- Email verification + resend activation flow
-- DRF auth APIs with `djangorestframework-simplejwt`
-- SQLite default, PostgreSQL-ready via `DATABASE_URL`
-- Clean project layout (`core/`, `apps/`, `base/`)
+It produces a clean Django architecture and can optionally include HTMX, DRF, Docker, Celery/Redis, and database presets.
 
----
-
-## Final Project Structure
-
-See [structure.md](./structure.md) for the full tree.
-
-Key modules:
-
-- `core/` - project config, settings, middleware, root URLs/templates
-- `apps/accounts/` - auth domain (models, forms, web views, API, email, tests)
-- `apps/home/` - home app
-- `base/` - reusable base utilities
-
----
-
-## Requirements
-
-- Python 3.12+
-- Virtual environment recommended
-
-Install dependencies:
+## Install
 
 ```bash
-pip install -r requirements.txt
+pip install codefortify-starter
 ```
 
----
-
-## Environment Configuration
-
-Create local env from example:
+## CLI
 
 ```bash
-cp .env.example .env
+codefortify-startproject PROJECT_NAME [OPTIONS]
 ```
 
-Important variables:
+### Options
 
-- `DEBUG` (default: `True`)
-- `SECRET_KEY`
-- `ALLOWED_HOSTS`
-- `DATABASE_URL` (default fallback: SQLite `db.sqlite3`)
-- `APP_BASE_URL` (used for email activation links)
-- `EMAIL_*` settings
+- `--htmx`
+- `--drf`
+- `--docker`
+- `--celery`
+- `--database [sqlite|postgres|mysql]`
+- `--no-git`
+- `--force`
+- `--directory PATH`
+- `--all`
 
----
-
-## SQLite Quick Start (Default)
+## Examples
 
 ```bash
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
+codefortify-startproject myproject
+codefortify-startproject myproject --htmx
+codefortify-startproject myproject --drf
+codefortify-startproject myproject --docker
+codefortify-startproject myproject --celery
+codefortify-startproject myproject --docker --celery
+codefortify-startproject myproject --drf --docker --celery
+codefortify-startproject myproject --database postgres
+codefortify-startproject myproject --database mysql
+codefortify-startproject myproject --no-git
+codefortify-startproject myproject --force
+codefortify-startproject myproject --directory /path/to/projects
+codefortify-startproject myproject --all
 ```
 
----
-
-## PostgreSQL Setup
-
-Set `DATABASE_URL` in `.env`:
-
-```env
-DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/codefortifyauth
-```
-
-Then run:
+`--all` maps to:
 
 ```bash
-python manage.py migrate
-python manage.py runserver
+codefortify-startproject myproject --htmx --drf --docker --celery --database postgres
 ```
 
-If PostgreSQL is not running, keep SQLite fallback by leaving `DATABASE_URL` unset or set to SQLite.
+## Database defaults
 
----
+- No `--database` and no `--docker` -> `sqlite`
+- No `--database` and `--docker` -> `postgres`
+- `--database postgres` -> `postgres`
+- `--database mysql` -> `mysql`
 
-## Authentication Features
+## Generated starter architecture
 
-Login accepts either email or username (same password) for:
+The generator always creates:
 
-- Web login (`/accounts/login/`)
-- Django admin (`/admin/login/`)
-- API token endpoints (`/api/auth/login/`, `/api/auth/token/`)
+- `core/settings/base.py`, `core/settings/dev.py`, `core/settings/production.py`
+- `apps/home`
+- `templates/base.html`
+- `static/`, `media/`
+- `manage.py`
+- `.env.example`
+- `.gitignore`
+- `README.md`
+- `requirements.txt`
+- basic tests
 
-### Web URLs (`/accounts/`)
+Feature overlays add files only when selected:
 
-- `login/`
-- `logout/`
-- `register/`
-- `activate/<uidb64>/<token>/`
-- `email/resend/`
-- `profile/`
-- `profile/edit/`
-- `password/change/`
-- `password/reset/` and confirm/complete routes
+- HTMX: partial template and endpoint wiring
+- DRF: `apps/api`, `/api/health/`, DRF settings/tests
+- Docker: `Dockerfile`, compose files, entrypoint, deploy script, Docker docs
+- Celery: `core/celery.py`, sample task, Celery settings
 
-### API URLs (`/api/auth/`)
+## Feature matrix
 
-- `POST register/`
-- `POST login/`
-- `POST token/`
-- `POST token/refresh/`
-- `POST logout/`
-- `GET me/`
-- `POST password/reset/`
-- `POST password/reset/confirm/`
-- `POST email/verify/`
-- `POST email/resend/`
+| Feature | Added by |
+|---|---|
+| HTMX integration | `--htmx` |
+| DRF API app + health endpoint | `--drf` |
+| Docker runtime + compose | `--docker` |
+| Redis + Celery worker | `--celery` |
+| PostgreSQL DB config | `--database postgres` (or `--docker` default) |
+| MySQL DB config | `--database mysql` |
 
-Token/login request example:
-
-```json
-{
-  "identifier": "mohin_or_email@example.com",
-  "password": "your-password"
-}
-```
-
-`email` and `username` keys are still accepted for backward compatibility.
-
----
-
-## Auth Flow Summary
-
-1. User registers (`is_active=False`, `email_verified=False`)
-2. Username is optional on registration; if omitted it is auto-generated from the email local part
-   - policy: lowercase, non-alphanumeric characters converted to `_`, uniqueness enforced with numeric suffixes
-3. Activation email is sent with signed token link
-4. User verifies email via link or API verify endpoint
-5. Account becomes active and can obtain JWT tokens
-
----
-
-## Email Configuration
-
-Local default:
-
-- `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend`
-
-SMTP example:
-
-```env
-EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-EMAIL_HOST=smtp.example.com
-EMAIL_PORT=587
-EMAIL_HOST_USER=your-user
-EMAIL_HOST_PASSWORD=your-password
-EMAIL_USE_TLS=True
-DEFAULT_FROM_EMAIL=no-reply@example.com
-```
-
-Email templates included:
-
-- Account activation (HTML + text)
-- Password reset (HTML + text + subject)
-- Welcome email (optional)
-
----
-
-## Quality Checks
-
-Run:
+## Local development for this package
 
 ```bash
-python manage.py check
-python manage.py makemigrations --check
-python manage.py migrate
-python manage.py test
+python -m pip install -e .
+python -m unittest discover -s tests -p "test_*.py"
 ```
 
----
+## Build and publish checks
 
-## Production Notes
+```bash
+python -m pip install --upgrade build twine
+python -m build
+twine check dist/*
+```
 
-- Use `core.settings.production`
-- Set a strong `SECRET_KEY`
-- Set explicit `ALLOWED_HOSTS`
-- Use SMTP/backend suitable for production
-- Run behind a proper WSGI/ASGI server (not Django dev server)
+## Local install and smoke generation
 
----
+```bash
+pip install -e .
+codefortify-startproject demo_project
+codefortify-startproject demo_api --drf
+codefortify-startproject demo_full --all
+```
 
-## Recent Modernization Changes
-
-- Removed legacy `djangorestframework-jwt` usage
-- Migrated auth APIs to `djangorestframework-simplejwt`
-- Moved legacy `src/customuserauth` layout to root `core/apps/base`
-- Added `.env.example` and `DATABASE_URL` support
-- Rebuilt tests for models, web auth, and API auth flows
