@@ -17,7 +17,7 @@ django-cors-headers==4.2.0
 requests==2.32.3
 python-decouple==3.8
 whitenoise==6.9.0
-bleach==6.0.0
+bleach==6.4.0
 django-axes==6.1.0
 django-ratelimit==4.0.0
 drf_yasg==1.21.15
