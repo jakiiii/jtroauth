@@ -1,4 +1,4 @@
-Django==5.2.11
+Django==5.2.16
 django-jazzmin==3.0.4
 python-dotenv==1.0.0
 djangorestframework==3.17.1
